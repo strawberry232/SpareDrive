@@ -4,7 +4,7 @@ SpareDrive 把闲置的 ARM64 安卓手机变成私有云盘。安装 APK 后，
 
 ## 使用
 
-1. 安装 `build/SpareDrive.apk`，打开 SpareDrive，点「启动云盘」。
+1. 在 [GitHub Releases](https://github.com/strawberry232/SpareDrive/releases) 下载 `SpareDrive-release.apk`，安装后打开 SpareDrive，点「启动云盘」。
 2. 在同一 Wi-Fi 的设备上扫描二维码，或打开 App 显示的 IP 地址。支持 mDNS 的设备也可打开 `http://sparedrive.local:9876`。
 3. 在安卓 App 里点「查看管理员口令」，然后在网页右上角登录。新建一个分区后即可上传文件。分区默认私密，通过「设为公开」开放浏览、预览和下载。
 4. 跨网访问时，在安卓 App 里点「开启公网访问」，把生成的 HTTPS 链接发给访客。对私密文件可在文件菜单生成临时链接和提取码。
@@ -93,7 +93,7 @@ python build.py --release --version-name 1.1.0 --version-code 1001000
 
 正式产物位于 `build/SpareDrive-release.apk`。用于已有 Beta 的迁移包仍须使用旧调试密钥。
 
-将本目录作为独立 GitHub 仓库根目录时，[Android APK 工作流](.github/workflows/android.yml) 会验证提交、构建调试 APK，并在推送形如 `v1.1.0` 的正式标签时签名与发布。先在 GitHub 创建 `release` 环境并限制发布标签，在环境中配置上面的三个密码/别名变量和 `SPAREDRIVE_KEYSTORE_BASE64`，后者是正式密钥文件的 Base64 内容。签名密码与密钥须离线留有加密副本。发布的 Android 版本号从标签按 `major*1000000+minor*1000+patch` 计算，修改发布规则时要保留递增顺序。
+将本目录作为独立 GitHub 仓库根目录时，[Android APK 工作流](.github/workflows/android.yml) 会验证提交、构建调试 APK，并在推送形如 `v1.1.0` 的正式标签时签名与发布。先在 GitHub 创建 `release` 环境，允许发版标签。在环境的 Secrets 中配置 `SPAREDRIVE_KEY_ALIAS`、`SPAREDRIVE_STORE_PASSWORD`、`SPAREDRIVE_KEY_PASSWORD` 和 `SPAREDRIVE_KEYSTORE_BASE64`。最后一项为正式密钥文件的 Base64 内容。演练时允许 `main` 使用该环境，再手动运行工作流并启用 `sign_apk`，即可在运行页面下载已签名的 APK 与校验文件。签名密码与密钥须离线留有加密副本。发布的 Android 版本号从标签按 `major*1000000+minor*1000+patch` 计算，修改发布规则时要保留递增顺序。
 
 有 Go 环境时可在 Windows 或 Linux 独立运行核心测试。测试覆盖分区隔离、写入拦截、跨重启续传、Range、分享次数、回收站和停机流程。
 
