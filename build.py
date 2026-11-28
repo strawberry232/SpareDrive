@@ -113,9 +113,18 @@ def package(work, java, platform, tools, aar, binary, license_file, zxing, frp, 
     resources = work / "resources.zip"
     unsigned = work / "unsigned.apk"
     aapt = tools / f"aapt2{SUFFIX}"
+    version_args = ["--replace-version", *version] if "--version-code" in version or "--version-name" in version else version
     run(aapt, "compile", "--dir", app / "res", "-o", resources)
     run(aapt, "link", "-I", platform, "--manifest", app / "AndroidManifest.xml",
-        *version, "--java", generated, "-o", unsigned, resources)
+        *version_args, "--java", generated, "-o", unsigned, resources)
+    if version_args is not version:
+        badging = subprocess.check_output([str(aapt), "dump", "badging", str(unsigned)], encoding="utf-8")
+        package_line = next((line for line in badging.splitlines() if line.startswith("package:")), "")
+        for flag, attribute in (("--version-code", "versionCode"), ("--version-name", "versionName")):
+            if flag in version:
+                expected = f"{attribute}='{version[version.index(flag) + 1]}'"
+                if expected not in package_line.split(" platformBuildVersionName=", 1)[0]:
+                    raise RuntimeError(f"APK manifest does not contain the requested {attribute}")
     with zipfile.ZipFile(aar) as android_library:
         bind_classes = Path(android_library.extract("classes.jar", work))
         bind_native = android_library.read("jni/arm64-v8a/libgojni.so")
