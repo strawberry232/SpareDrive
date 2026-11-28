@@ -1,5 +1,7 @@
 # SpareDrive
 
+简体中文 · [English](README.en.md)
+
 把闲置安卓手机变成自己的云盘。文件保存在手机上，电脑和平板可以通过浏览器上传、搜索、预览和下载。你也可以选择公开的分区，或者给单个私密文件生成临时分享链接。
 
 **设备要求**：Android 10 或更高版本，ARM64 处理器。安装一个 APK 即可运行，支持免 Root、免刷机部署。
@@ -8,7 +10,7 @@
 
 ## 下载安装
 
-1. 在 [GitHub Releases](https://github.com/strawberry232/SpareDrive/releases) 下载 `SpareDrive-release.apk`。首个发行版发布前，可以[从源码构建](#从源码构建)。
+1. 在 [GitHub Releases](https://github.com/strawberry232/SpareDrive/releases) 下载 `SpareDrive-release.apk`，也可以[从源码构建](#从源码构建)。
 2. 在安卓手机上安装 APK，打开 SpareDrive，点「启动云盘」。
 3. 用同一 Wi-Fi 下的电脑或手机扫描二维码，也可以在浏览器输入 App 显示的地址。支持 mDNS 的设备可以使用 `http://sparedrive.local:9876`。
 4. 在 App 中点「查看管理员口令」，用它登录网页。新建一个分区后就可以上传文件。
