@@ -1,0 +1,13 @@
+bindAddr = "0.0.0.0"
+bindPort = 7000
+proxyBindAddr = "127.0.0.1"
+allowPorts = [{ single = 19087 }]
+
+auth.method = "token"
+auth.additionalScopes = ["HeartBeats", "NewWorkConns"]
+auth.tokenSource.type = "file"
+auth.tokenSource.file.path = "/etc/frp/sparedrive-token"
+
+transport.tls.force = true
+transport.tls.certFile = "/etc/letsencrypt/live/drive.example.com/fullchain.pem"
+transport.tls.keyFile = "/etc/letsencrypt/live/drive.example.com/privkey.pem"

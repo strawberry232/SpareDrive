@@ -1,0 +1,122 @@
+name: Android APK
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      sign_apk:
+        description: Build a signed APK without creating a release
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -count=1 ./...
+      - run: go vet ./...
+      - run: node --check core/web/app.js
+
+  apk:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+      - run: python build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SpareDrive-debug
+          path: build/SpareDrive.apk
+          if-no-files-found: error
+
+  release:
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.sign_apk)
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358"
+      - name: Build and verify the signed APK
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.SPAREDRIVE_KEYSTORE_BASE64 }}
+          SPAREDRIVE_KEY_ALIAS: ${{ secrets.SPAREDRIVE_KEY_ALIAS }}
+          SPAREDRIVE_STORE_PASSWORD: ${{ secrets.SPAREDRIVE_STORE_PASSWORD }}
+          SPAREDRIVE_KEY_PASSWORD: ${{ secrets.SPAREDRIVE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == 'workflow_dispatch' ]]; then
+            version="1.1.0-rehearsal"
+            code=1001000
+          elif [[ "$GITHUB_REF_NAME" =~ ^v([1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            code=$((BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3]))
+          else
+            echo "Expected a release tag such as v1.1.0" >&2
+            exit 1
+          fi
+          if (( code > 2100000000 )); then
+            echo "Android version code is out of range" >&2
+            exit 1
+          fi
+          test -n "$RELEASE_KEYSTORE_BASE64"
+          umask 077
+          export SPAREDRIVE_KEYSTORE="$(mktemp "$RUNNER_TEMP/sparedrive-key.XXXXXX")"
+          trap 'rm -f -- "$SPAREDRIVE_KEYSTORE"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$SPAREDRIVE_KEYSTORE"
+          unset RELEASE_KEYSTORE_BASE64
+          python build.py --release --version-name "$version" --version-code "$code"
+          cd build
+          sha256sum SpareDrive-release.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: SpareDrive-signed-rehearsal
+          path: |
+            build/SpareDrive-release.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+      - name: Publish the APK and checksum
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == 'v1.1.0' ]]; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file CHANGELOG.md build/SpareDrive-release.apk build/SHA256SUMS.txt
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes build/SpareDrive-release.apk build/SHA256SUMS.txt
+          fi

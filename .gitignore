@@ -1,0 +1,14 @@
+.tools/
+build/
+data/
+__pycache__/
+.env
+.env.*
+*.apk
+*.aar
+*.jks
+*.keystore
+*.p12
+*.key
+*.pem
+*.dpapi

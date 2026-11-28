@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f6f8">
+  <title>SpareDrive 云盘</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/sha256.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="drive" class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-top">
+        <a class="brand" href="/">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="24" height="24" fill="none">
+              <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M13 16.5C13 15.12 14.12 14 15.5 14H21.2C21.85 14 22.47 14.28 22.9 14.77L24.8 17H32.5C33.88 17 35 18.12 35 19.5V31.5C35 32.88 33.88 34 32.5 34H15.5C14.12 34 13 32.88 13 31.5V16.5ZM18.5 25.5C17.67 25.5 17 26.17 17 27C17 27.83 17.67 28.5 18.5 28.5H29.5C30.33 28.5 31 27.83 31 27C31 26.17 30.33 25.5 29.5 25.5H18.5Z"/>
+            </svg>
+          </span>
+          <span class="brand-text">SpareDrive<small>手机私有云盘</small></span>
+        </a>
+      </div>
+
+      <nav class="nav-section" aria-label="云盘分区">
+        <div class="nav-heading">
+          <span>分区</span>
+          <button id="add-partition" class="square subtle" type="button" title="新建分区" aria-label="新建分区" hidden>
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4v12M4 10h12"/></svg>
+          </button>
+        </div>
+        <div id="partitions" class="partitions"></div>
+      </nav>
+
+      <div id="management" class="management" hidden>
+        <div class="nav-heading nav-heading-sub"><span>管理</span></div>
+        <div class="management-list">
+          <button id="share-list" class="nav-item" type="button">
+            <svg class="nav-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 11.5l3-3M7 13a3 3 0 0 1 0-4.24l1.5-1.5a3 3 0 0 1 4.24 4.24l-.75.75M13 7a3 3 0 0 1 0 4.24l-1.5 1.5a3 3 0 0 1-4.24-4.24l.75-.75"/></svg>
+            <span>临时分享</span>
+          </button>
+          <button id="uploads" class="nav-item" type="button">
+            <svg class="nav-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V4m0 0L6.5 7.5M10 4l3.5 3.5M4 15.5h12"/></svg>
+            <span>待续传</span>
+          </button>
+          <button id="trash" class="nav-item" type="button">
+            <svg class="nav-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.2a1.5 1.5 0 0 0 1.5 1.3h3.6a1.5 1.5 0 0 0 1.5-1.3L14 6"/></svg>
+            <span>回收站</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="storage" class="storage" hidden>
+        <div class="storage-head">
+          <p>剩余可用空间</p>
+          <small>预留 12 GiB</small>
+        </div>
+        <strong id="free"></strong>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <span id="access" class="access"><i aria-hidden="true"></i><span id="role">正在连接</span></span>
+        <button id="account" class="subtle" type="button" hidden>管理员登录</button>
+      </header>
+
+      <section class="workspace" id="workspace">
+        <div class="location" id="breadcrumbs" aria-label="当前位置"></div>
+        <div class="heading">
+          <div class="heading-copy">
+            <h1 id="title">文件</h1>
+            <p id="summary" aria-live="polite"></p>
+          </div>
+          <div id="actions" class="actions" hidden>
+            <button id="visibility" class="subtle" type="button"></button>
+            <button id="folder" class="subtle" type="button">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H8l1.6 1.8H15.5A1.5 1.5 0 0 1 17 8.3v6.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-8Z"/><path d="M10 9.5v4M8 11.5h4"/></svg>
+              <span>新建文件夹</span>
+            </button>
+            <button id="photos" class="subtle mobile-only" type="button">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="14" height="11" rx="2"/><circle cx="7.5" cy="8.5" r="1.2"/><path d="m16.5 13-3.5-3.5-4.5 4.5-2-2-3 3"/></svg>
+              <span>相册</span>
+            </button>
+            <button id="upload" class="primary" type="button">
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5V4m0 0L6.5 7.5M10 4l3.5 3.5M4 16h12"/></svg>
+              <span>上传文件</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="file-panel">
+          <div class="filters">
+            <form id="search-form" class="search" role="search">
+              <label for="query" class="search-icon" aria-label="搜索">
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+              </label>
+              <input id="query" type="search" maxlength="100" placeholder="搜索文件名或路径">
+              <button type="submit" class="search-submit">搜索</button>
+            </form>
+            <div class="filter-controls">
+              <label class="select-label"><span class="sr-only">文件类型</span><select id="filter">
+                <option value="">全部类型</option><option value="dir">文件夹</option><option value="image">图片</option>
+                <option value="video">视频</option><option value="audio">音频</option><option value="pdf">PDF</option>
+                <option value="text">文本和代码</option><option value="other">其他</option>
+              </select></label>
+              <label class="select-label"><span class="sr-only">排序</span><select id="sort">
+                <option value="name">按名称</option><option value="modified">最近修改</option><option value="size">按大小</option>
+              </select></label>
+            </div>
+          </div>
+
+          <div id="selection-bar" class="selection-bar" hidden>
+            <div class="selection-info">
+              <span id="selection-count" aria-live="polite"></span>
+            </div>
+            <div class="selection-actions">
+              <button id="selection-download" class="primary" type="button">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4v9.5m0 0 3.5-3.5M10 13.5 6.5 10M4 16h12"/></svg>
+                <span>下载所选</span>
+              </button>
+              <button id="selection-trash" class="danger-solid" type="button" hidden>
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h11M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6m-6 0 .7 9.2a1.5 1.5 0 0 0 1.5 1.3h3.6a1.5 1.5 0 0 0 1.5-1.3L14 6"/></svg>
+                <span>移到回收站</span>
+              </button>
+              <button id="selection-clear" class="ghost-dark" type="button">取消选择</button>
+            </div>
+          </div>
+
+          <div class="table-head">
+            <label class="file-check"><input id="selection-all" type="checkbox" aria-label="选择当前列表"></label>
+            <span>名称</span>
+            <span class="size-heading">大小</span>
+            <span class="date-heading">修改时间</span>
+            <span class="actions-heading">操作</span>
+          </div>
+          <div id="files" class="file-list"></div>
+          <div id="empty" class="empty" hidden>
+            <span class="empty-folder" aria-hidden="true"></span>
+            <h2 id="empty-title"></h2>
+            <p id="empty-body"></p>
+            <button id="empty-action" class="primary" type="button" hidden></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <main id="shared" class="shared" hidden>
+    <section class="share-card">
+      <a class="brand" href="/">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="24" height="24" fill="none">
+            <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M13 16.5C13 15.12 14.12 14 15.5 14H21.2C21.85 14 22.47 14.28 22.9 14.77L24.8 17H32.5C33.88 17 35 18.12 35 19.5V31.5C35 32.88 33.88 34 32.5 34H15.5C14.12 34 13 32.88 13 31.5V16.5ZM18.5 25.5C17.67 25.5 17 26.17 17 27C17 27.83 17.67 28.5 18.5 28.5H29.5C30.33 28.5 31 27.83 31 27C31 26.17 30.33 25.5 29.5 25.5H18.5Z"/>
+          </svg>
+        </span>
+        <span class="brand-text">SpareDrive<small>手机私有云盘</small></span>
+      </a>
+      <h1>临时文件分享</h1>
+      <form id="extract">
+        <label>提取码<input id="code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required placeholder="输入 6 位数字提取码"></label>
+        <button type="submit" class="primary">验证提取码</button>
+      </form>
+      <p id="shared-name" class="shared-name" hidden></p>
+      <a id="shared-download" class="button primary" hidden>下载文件</a>
+      <p id="share-status" class="muted" role="status"></p>
+    </section>
+  </main>
+
+  <input id="picker" type="file" multiple hidden>
+  <input id="album" type="file" multiple accept="image/*,video/*" hidden>
+  <iframe id="archive-result" name="archive-result" title="打包下载结果" hidden></iframe>
+  <section id="transfer" class="transfer" aria-live="polite" hidden>
+    <div class="transfer-head">
+      <strong id="transfer-name"></strong>
+      <p id="transfer-note"></p>
+    </div>
+    <progress id="progress" max="100" value="0"></progress>
+  </section>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <dialog id="dialog">
+    <div class="dialog-top">
+      <h2 id="dialog-title"></h2>
+      <button id="close-dialog" aria-label="关闭" class="square subtle" type="button">×</button>
+    </div>
+    <div id="dialog-body"></div>
+  </dialog>
+</body>
+</html>
